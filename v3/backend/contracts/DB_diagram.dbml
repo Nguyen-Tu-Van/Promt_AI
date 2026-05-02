@@ -1,0 +1,458 @@
+// =========================================
+// Ecommerce Database - DBML for dbdiagram.io
+// =========================================
+
+// -----------------------------------------
+// 1. AUTH & USERS
+// -----------------------------------------
+
+Table users {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  email varchar(255) [not null, unique]
+  email_verified_at timestamp
+  password varchar(255) [note: 'NULL nếu login Google']
+  google_id varchar(255) [unique]
+  avatar varchar(500)
+  phone varchar(20)
+  is_active tinyint [not null, default: 1]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+}
+
+Table admins {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  email varchar(255) [not null, unique]
+  password varchar(255) [not null]
+  is_active tinyint [not null, default: 1]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+}
+
+Table personal_access_tokens {
+  id bigint [pk, increment]
+  tokenable_type varchar(255) [not null]
+  tokenable_id bigint [not null]
+  name varchar(255) [not null]
+  token varchar(64) [not null, unique]
+  abilities text
+  last_used_at timestamp
+  expires_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (tokenable_type, tokenable_id)
+  }
+}
+
+// -----------------------------------------
+// 2. RBAC (Admin only)
+// -----------------------------------------
+
+Table permissions {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  guard_name varchar(255) [not null, default: 'admin']
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (name, guard_name) [unique]
+  }
+}
+
+Table roles {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  guard_name varchar(255) [not null, default: 'admin']
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (name, guard_name) [unique]
+  }
+}
+
+Table admin_has_roles {
+  admin_id bigint [not null]
+  role_id bigint [not null]
+
+  indexes {
+    (admin_id, role_id) [pk]
+  }
+}
+
+Table admin_has_permissions {
+  admin_id bigint [not null]
+  permission_id bigint [not null]
+
+  indexes {
+    (admin_id, permission_id) [pk]
+  }
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+
+  indexes {
+    (permission_id, role_id) [pk]
+  }
+}
+
+// -----------------------------------------
+// 3. CATALOG
+// -----------------------------------------
+
+Table categories {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  slug varchar(255) [not null, unique]
+  image varchar(500)
+  is_active tinyint [not null, default: 1]
+  sort_order int [not null, default: 0]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table products {
+  id bigint [pk, increment]
+  category_id bigint [not null]
+  name varchar(255) [not null]
+  slug varchar(255) [not null, unique]
+  description text
+  is_active tinyint [not null, default: 1]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+
+  indexes {
+    (category_id, is_active)
+  }
+}
+
+Table product_attributes {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table product_attribute_values {
+  id bigint [pk, increment]
+  product_attribute_id bigint [not null]
+  value varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table product_variants {
+  id bigint [pk, increment]
+  product_id bigint [not null]
+  sku varchar(100) [not null, unique]
+  price decimal(12,2) [not null]
+  stock int [not null, default: 0]
+  is_active tinyint [not null, default: 1]
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (product_id, is_active)
+  }
+}
+
+Table product_variant_attribute_values {
+  product_variant_id bigint [not null]
+  product_attribute_value_id bigint [not null]
+
+  indexes {
+    (product_variant_id, product_attribute_value_id) [pk]
+  }
+}
+
+Table product_images {
+  id bigint [pk, increment]
+  product_id bigint [not null]
+  product_variant_id bigint [note: 'NULL = ảnh chung product']
+  image_path varchar(500) [not null]
+  sort_order int [not null, default: 0]
+  created_at timestamp
+  updated_at timestamp
+}
+
+// -----------------------------------------
+// 4. USER DATA
+// -----------------------------------------
+
+Table user_addresses {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  label varchar(100) [note: 'Nhà, Công ty, ...']
+  receiver_name varchar(255) [not null]
+  phone varchar(20) [not null]
+  province varchar(100) [not null]
+  district varchar(100) [not null]
+  ward varchar(100) [not null]
+  address_detail varchar(500) [not null]
+  is_default tinyint [not null, default: 0]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table reviews {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  product_id bigint [not null]
+  rating tinyint [not null, note: '1-5']
+  comment text
+  is_approved tinyint [not null, default: 0]
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (user_id, product_id) [unique]
+    (product_id, is_approved)
+  }
+}
+
+Table wishlists {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  product_id bigint [not null]
+  created_at timestamp
+
+  indexes {
+    (user_id, product_id) [unique]
+  }
+}
+
+// -----------------------------------------
+// 5. SHOPPING
+// -----------------------------------------
+
+Table carts {
+  id bigint [pk, increment]
+  user_id bigint [not null, unique]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table cart_items {
+  id bigint [pk, increment]
+  cart_id bigint [not null]
+  product_variant_id bigint [not null]
+  quantity int [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (cart_id, product_variant_id) [unique]
+  }
+}
+
+// -----------------------------------------
+// 6. COUPONS
+// -----------------------------------------
+
+Table coupons {
+  id bigint [pk, increment]
+  code varchar(50) [not null, unique]
+  type enum_coupon_type [not null, note: 'percentage, fixed_amount']
+  value decimal(12,2) [not null]
+  min_order_amount decimal(12,2)
+  max_discount_amount decimal(12,2) [note: 'Giới hạn giảm tối đa cho percentage']
+  usage_limit int [note: 'NULL = không giới hạn']
+  usage_per_user int [not null, default: 1]
+  used_count int [not null, default: 0]
+  starts_at timestamp
+  expires_at timestamp
+  is_active tinyint [not null, default: 1]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table coupon_usages {
+  id bigint [pk, increment]
+  coupon_id bigint [not null]
+  user_id bigint [not null]
+  order_id bigint [not null]
+  created_at timestamp
+
+  indexes {
+    (coupon_id, user_id)
+  }
+}
+
+// -----------------------------------------
+// 7. ORDERS
+// -----------------------------------------
+
+Table orders {
+  id bigint [pk, increment]
+  order_number varchar(50) [not null, unique]
+  user_id bigint [not null]
+  coupon_id bigint
+  receiver_name varchar(255) [not null]
+  receiver_phone varchar(20) [not null]
+  shipping_province varchar(100) [not null]
+  shipping_district varchar(100) [not null]
+  shipping_ward varchar(100) [not null]
+  shipping_address_detail varchar(500) [not null]
+  subtotal decimal(12,2) [not null]
+  discount_amount decimal(12,2) [not null, default: 0]
+  shipping_fee decimal(12,2) [not null, default: 0]
+  total decimal(12,2) [not null]
+  order_status enum_order_status [not null, default: 'pending', note: 'pending, confirmed, shipping, completed, cancelled']
+  payment_status enum_payment_status [not null, default: 'unpaid', note: 'unpaid, paid, refunded, failed']
+  payment_method enum_payment_method [not null, note: 'momo, vnpay, cod']
+  note text
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+
+  indexes {
+    (user_id, created_at)
+    order_status
+    payment_status
+  }
+}
+
+Table order_items {
+  id bigint [pk, increment]
+  order_id bigint [not null]
+  product_variant_id bigint [not null]
+  product_name varchar(255) [not null, note: 'Snapshot tên SP']
+  variant_attributes varchar(500) [not null, note: 'Snapshot: Size: M, Color: Red']
+  price decimal(12,2) [not null, note: 'Snapshot giá tại thời điểm mua']
+  quantity int [not null]
+  subtotal decimal(12,2) [not null, note: '= price * quantity']
+  created_at timestamp
+  updated_at timestamp
+}
+
+// -----------------------------------------
+// 8. PAYMENTS
+// -----------------------------------------
+
+Table payments {
+  id bigint [pk, increment]
+  order_id bigint [not null]
+  method enum_payment_method [not null, note: 'momo, vnpay, cod']
+  amount decimal(12,2) [not null]
+  transaction_id varchar(255) [note: 'Mã giao dịch từ gateway']
+  status enum_pay_status [not null, default: 'pending', note: 'pending, success, failed, refunded']
+  raw_response json [note: 'Response gốc từ gateway']
+  paid_at timestamp
+  created_at timestamp
+  updated_at timestamp
+}
+
+// -----------------------------------------
+// 9. SYSTEM
+// -----------------------------------------
+
+Table notifications {
+  id char(36) [pk]
+  type varchar(255) [not null]
+  notifiable_type varchar(255) [not null]
+  notifiable_id bigint [not null]
+  data text [not null]
+  read_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (notifiable_type, notifiable_id)
+  }
+}
+
+Table activity_logs {
+  id bigint [pk, increment]
+  admin_id bigint
+  action varchar(100) [not null]
+  target_type varchar(255)
+  target_id bigint
+  data json
+  created_at timestamp
+
+  indexes {
+    admin_id
+    (target_type, target_id)
+  }
+}
+
+// -----------------------------------------
+// 10. IDEMPOTENCY
+// -----------------------------------------
+
+Table idempotency_keys {
+  id bigint [pk, increment]
+  key varchar(255) [not null, unique, note: 'UUID từ client header X-Idempotency-Key']
+  endpoint varchar(255) [not null, note: 'Route/action']
+  user_type varchar(50) [not null, note: 'user hoặc admin']
+  user_id bigint [not null]
+  status enum_idem_status [not null, default: 'processing', note: 'processing, done, failed']
+  response_code smallint [note: 'HTTP status code']
+  response_body json [note: 'Cached response body']
+  expires_at timestamp [not null, note: 'TTL, VD: +24h']
+  created_at timestamp
+
+  indexes {
+    expires_at
+    (user_type, user_id)
+  }
+}
+
+// =========================================
+// RELATIONSHIPS
+// =========================================
+
+// --- RBAC ---
+Ref: admin_has_roles.admin_id > admins.id [delete: cascade]
+Ref: admin_has_roles.role_id > roles.id [delete: cascade]
+Ref: admin_has_permissions.admin_id > admins.id [delete: cascade]
+Ref: admin_has_permissions.permission_id > permissions.id [delete: cascade]
+Ref: role_has_permissions.role_id > roles.id [delete: cascade]
+Ref: role_has_permissions.permission_id > permissions.id [delete: cascade]
+
+// --- CATALOG ---
+Ref: products.category_id > categories.id [delete: restrict]
+Ref: product_attribute_values.product_attribute_id > product_attributes.id [delete: cascade]
+Ref: product_variants.product_id > products.id [delete: cascade]
+Ref: product_variant_attribute_values.product_variant_id > product_variants.id [delete: cascade]
+Ref: product_variant_attribute_values.product_attribute_value_id > product_attribute_values.id [delete: cascade]
+Ref: product_images.product_id > products.id [delete: cascade]
+Ref: product_images.product_variant_id > product_variants.id [delete: set null]
+
+// --- USER DATA ---
+Ref: user_addresses.user_id > users.id [delete: cascade]
+Ref: reviews.user_id > users.id [delete: cascade]
+Ref: reviews.product_id > products.id [delete: cascade]
+Ref: wishlists.user_id > users.id [delete: cascade]
+Ref: wishlists.product_id > products.id [delete: cascade]
+
+// --- SHOPPING ---
+Ref: carts.user_id > users.id [delete: cascade]
+Ref: cart_items.cart_id > carts.id [delete: cascade]
+Ref: cart_items.product_variant_id > product_variants.id [delete: cascade]
+
+// --- COUPONS ---
+Ref: coupon_usages.coupon_id > coupons.id [delete: cascade]
+Ref: coupon_usages.user_id > users.id [delete: cascade]
+Ref: coupon_usages.order_id > orders.id [delete: cascade]
+
+// --- ORDERS ---
+Ref: orders.user_id > users.id [delete: restrict]
+Ref: orders.coupon_id > coupons.id [delete: set null]
+Ref: order_items.order_id > orders.id [delete: cascade]
+Ref: order_items.product_variant_id > product_variants.id [delete: restrict]
+
+// --- PAYMENTS ---
+Ref: payments.order_id > orders.id [delete: cascade]
+
+// --- SYSTEM ---
+Ref: activity_logs.admin_id > admins.id [delete: set null]
